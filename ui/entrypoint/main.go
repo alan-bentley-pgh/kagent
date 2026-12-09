@@ -84,6 +84,12 @@ func render(environ []string) (string, string) {
 	if skills := env["KAGENT_UI_BUILTIN_SKILLS"]; skills != "" {
 		fmt.Fprintf(&b, "  \"BUILTIN_SKILLS\": \"%s\",\n", jsonEscape(skills))
 	}
+	if version := env["KAGENT_UI_VERSION"]; version != "" {
+		fmt.Fprintf(&b, "  \"VERSION\": \"%s\",\n", jsonEscape(version))
+	}
+	if commit := env["KAGENT_UI_COMMIT"]; commit != "" {
+		fmt.Fprintf(&b, "  \"COMMIT\": \"%s\",\n", jsonEscape(commit))
+	}
 	for _, kv := range extensions {
 		name, value, _ := strings.Cut(kv, "=")
 		fmt.Fprintf(&b, "  \"%s\": \"%s\",\n", jsonEscape(name), jsonEscape(value))

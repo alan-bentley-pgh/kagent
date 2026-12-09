@@ -338,3 +338,69 @@ test("app shell: collapsed, every nav icon is centred in its row", async ({
     ).toBeLessThan(iconWidth / 2);
   }
 });
+
+test("app shell: the sidebar footer shows the running version", async ({ page }) => {
+  const commit = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+  const version = page.getByTestId("sidebar-version");
+  const chip = page.getByTestId("sidebar-version-chip");
+  // Stands in for the file the container renders at startup.
+  const serveConfig = (settings: Record<string, string>) =>
+    page.route("**/env-config.js", (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: `window.environmentVariables = ${JSON.stringify(settings)};`,
+      }),
+    );
+
+  const logged: string[] = [];
+  page.on("console", (message) => logged.push(message.text()));
+
+  await test.step("1. a release shows its version as the footer's last row", async () => {
+    await serveConfig({ VERSION: "2026.11.1-patch.0", COMMIT: commit });
+    const firstLog = page.waitForEvent("console", (message) => message.text().startsWith("Version"));
+    await loadPage(page, routes.agents, { title: "Agents" });
+    await expect(version).toHaveText("Version2026.11.1-patch.0");
+    await expect(chip).toHaveText("2026.11.1-patch.0");
+    await expect(chip).toHaveAccessibleName("Version 2026.11.1-patch.0");
+    await firstLog;
+    // Events and replies share one ordered channel, so a duplicate would arrive before this reply.
+    await page.evaluate(() => null);
+    expect(logged.filter((text) => text.startsWith("Version"))).toHaveLength(1);
+    await expect(page.getByTestId("sidebar-footer").locator("> *").last()).toHaveAttribute(
+      "data-testid",
+      "sidebar-version",
+    );
+  });
+
+  await test.step("2. a local build shows the short commit hash", async () => {
+    await page.unrouteAll();
+    await serveConfig({ VERSION: "dev", COMMIT: commit });
+    await page.reload();
+    await expect(chip).toHaveText("a1b2c3d");
+    await expect(chip).toHaveAccessibleName(`Version ${commit} (local build)`);
+  });
+
+  await test.step("3. collapsed, the chip alone shows the whole short hash", async () => {
+    await page.getByTestId("sidebar-collapse").click();
+    await expect(page.getByTestId("sidebar-collapse")).toHaveAttribute("aria-expanded", "false");
+    await expect(version).toHaveText("a1b2c3d");
+    // Measured once the rail has settled, since mid-collapse it is still wide.
+    await page.waitForFunction(() =>
+      document
+        .querySelector('[data-testid="app-sidebar"]')!
+        .getAnimations({ subtree: true })
+        .every((animation) => animation.playState !== "running"),
+    );
+    const text = page.getByTestId("sidebar-version-text");
+    expect(await text.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.getByTestId("sidebar-collapse").click();
+  });
+
+  await test.step("4. with neither known, there is no row", async () => {
+    await page.unrouteAll();
+    await serveConfig({});
+    await page.reload();
+    await expect(page.getByTestId("sidebar-collapse")).toBeVisible();
+    await expect(version).toHaveCount(0);
+  });
+});

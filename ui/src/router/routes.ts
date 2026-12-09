@@ -107,6 +107,8 @@ export const paths = {
 
   substrate: "/substrate",
 
+  settings: "/settings",
+
   appDetail: "/apps/:appName",
 
   /*
@@ -132,6 +134,9 @@ export const agentTemplatesTab = `${paths.agents}?tab=templates`;
 
 /** The harnesses tab of the agents page. */
 export const harnessesTab = `${paths.agents}?tab=harnesses`;
+
+/** The About tab of the settings page. */
+export const aboutTab = `${paths.settings}?tab=about`;
 
 /** The egress tab of the policies page. */
 export const egressPoliciesTab = `${paths.policies}?tab=egress`;

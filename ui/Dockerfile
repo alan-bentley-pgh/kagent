@@ -57,6 +57,9 @@ COPY --from=builder /app/ui/dist /usr/share/nginx/html
 
 EXPOSE 8080
 ARG VERSION
+# The commit belongs to the image, so it is baked in here; the chart supplies the version.
+ARG GIT_COMMIT
+ENV KAGENT_UI_COMMIT=$GIT_COMMIT
 
 LABEL org.opencontainers.image.source=https://github.com/kagent-dev/kagent
 LABEL org.opencontainers.image.description="Kagent app is the UI and apiserver for running agents."

@@ -28,6 +28,10 @@ export interface EnvironmentVariables {
   BASE_PATH: string;
   /** JSON naming the skills image and the skills in it; read through `runtimeConfig`. */
   BUILTIN_SKILLS: string;
+  /** The installed chart version, shown in the sidebar footer; empty on a local build. */
+  VERSION: string;
+  /** Full commit hash the image was built from. */
+  COMMIT: string;
 }
 
 /**
@@ -49,6 +53,8 @@ export const CORE_ENV_VARS = {
   ENABLE_MOCK_UI: "KAGENT_UI_ENABLE_MOCK",
   BASE_PATH: "KAGENT_UI_BASE_PATH",
   BUILTIN_SKILLS: "KAGENT_UI_BUILTIN_SKILLS",
+  VERSION: "KAGENT_UI_VERSION",
+  COMMIT: "KAGENT_UI_COMMIT",
 } as const satisfies Record<keyof EnvironmentVariables, string>;
 
 /**
@@ -63,6 +69,8 @@ export const ENV_DEFAULTS: EnvironmentVariables = {
   ENABLE_MOCK_UI: "false",
   BASE_PATH: "",
   BUILTIN_SKILLS: "",
+  VERSION: "",
+  COMMIT: "",
 };
 
 declare global {

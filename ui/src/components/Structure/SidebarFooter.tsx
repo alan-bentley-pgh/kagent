@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Tooltip } from "antd";
 import { useTheme } from "@emotion/react";
 import {
@@ -6,13 +7,138 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   Sun,
 } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
+import { env } from "@/env";
+import { aboutTab, paths } from "@/router/routes";
 import { useThemeMode } from "@/theme/useThemeMode";
 import { NAV_INSET } from "./navItems";
+import { productVersion } from "./productVersion";
 
 /** Where the docs link points. The project's own documentation, not a deployment's. */
 const DOCS_URL = "https://kagent.dev/docs/kagent";
+
+// Module level, so remounts and StrictMode's double effects log the version once per page load.
+let versionLogged = false;
+
+/**
+ * The running build's version: a `Version` label and a chip linking to Settings → About.
+ * The tooltip opens only on a local build or when the chip text is cut off.
+ */
+function VersionRow({ collapsed }: { collapsed: boolean }) {
+  const theme = useTheme();
+  const version = productVersion(env("VERSION"), env("COMMIT"));
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [tooltipOpen, setTooltipOpen] = useState(false);
+
+  const logLine = version?.logLine;
+  useEffect(() => {
+    if (!logLine || versionLogged) return;
+    versionLogged = true;
+    console.info(logLine);
+  }, [logLine]);
+
+  if (!version) return null;
+
+  const showTooltip = () => {
+    const text = textRef.current;
+    setTooltipOpen(version.localBuild || (!!text && text.scrollWidth > text.clientWidth));
+  };
+  const hideTooltip = () => setTooltipOpen(false);
+
+  const line = { whiteSpace: "nowrap" as const };
+  const tooltip = version.localBuild ? (
+    <div css={line}>{`Commit: ${version.commit} (local)`}</div>
+  ) : (
+    <>
+      <div css={line}>{`Version: ${version.tag}`}</div>
+      {version.commit ? <div css={line}>{`Commit: ${version.commit}`}</div> : null}
+    </>
+  );
+
+  // Hover is the pressed overlay at half strength, laid over the chip's own fill.
+  const chipFill = (overlay: string) =>
+    `linear-gradient(${overlay}, ${overlay}), ${theme.color.surfaceSubtle}`;
+
+  return (
+    // Anchored on the row, which spans the footer edge to edge, so the tooltip sits just
+    // outside the sidebar; only the chip opens it.
+    <Tooltip
+      title={tooltip}
+      placement="right"
+      trigger={[]}
+      open={tooltipOpen}
+      styles={{ root: { maxWidth: "none" } }}
+    >
+      <div
+        data-testid="sidebar-version"
+        css={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          height: 28,
+          // Out to the footer's edges; collapsed, the chip gets nearly the whole rail.
+          marginInline: `-${theme.space(2)}`,
+          paddingInline: collapsed
+            ? theme.space(1)
+            : `calc(${theme.space(2)} + ${NAV_INSET}px) ${theme.space(2)}`,
+          justifyContent: collapsed ? "center" : "flex-start",
+          fontSize: 12,
+          lineHeight: "20px",
+        }}
+      >
+        {collapsed ? null : (
+          <span aria-hidden css={{ color: theme.color.navMuted, whiteSpace: "nowrap" }}>
+            Version
+          </span>
+        )}
+        <Link
+          to={aboutTab}
+          aria-label={version.label}
+          data-testid="sidebar-version-chip"
+          onMouseEnter={showTooltip}
+          onMouseLeave={hideTooltip}
+          onFocus={showTooltip}
+          onBlur={hideTooltip}
+          css={{
+            display: "block",
+            minWidth: 0,
+            maxWidth: "100%",
+            height: 20,
+            // Collapsed, a smaller size and tighter padding keep a 7-character hash whole.
+            paddingInline: collapsed ? 4 : 6,
+            fontSize: collapsed ? 11 : 12,
+            borderRadius: 6,
+            background: theme.color.surfaceSubtle,
+            // A full ring keeps the chip visible on the light sidebar, with no layout shift.
+            boxShadow: `inset 0 0 0 1px ${theme.color.border}`,
+            color: theme.color.navMuted,
+            textDecoration: "none",
+            transition: "none",
+            "&:hover": { background: chipFill(theme.color.navHoverBg), color: theme.color.navHoverText },
+            "&:active": { background: chipFill(theme.color.navPressBg), color: theme.color.navHoverText },
+            "&:focus-visible": { outline: `2px solid ${theme.color.navFocus}`, outlineOffset: 1 },
+          }}
+        >
+          <span
+            ref={textRef}
+            data-testid="sidebar-version-text"
+            css={{
+              display: "block",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {version.value}
+          </span>
+        </Link>
+      </div>
+    </Tooltip>
+  );
+}
 
 /**
  * The controls at the foot of the sidebar.
@@ -88,6 +214,27 @@ export function SidebarFooter({
         paddingInline: theme.space(2),
       }}
     >
+      <Tooltip title={collapsed ? "Settings" : undefined} placement="right">
+        <NavLink
+          to={paths.settings}
+          data-testid="sidebar-settings"
+          aria-label={collapsed ? "Settings" : undefined}
+          css={{
+            ...row,
+            "&[aria-current='page']": {
+              background: theme.color.navActiveBg,
+              color: theme.color.navActiveText,
+              "& svg": { color: theme.color.navActiveIcon },
+            },
+            "&[aria-current='page']:hover": { background: theme.color.navActiveHoverBg },
+            "&[aria-current='page']:active": { background: theme.color.navActivePressBg },
+          }}
+        >
+          <Settings size={16} aria-hidden />
+          {label("Settings")}
+        </NavLink>
+      </Tooltip>
+
       <Tooltip title={collapsed ? "Documentation" : undefined} placement="right">
         <a
           href={DOCS_URL}
@@ -103,7 +250,7 @@ export function SidebarFooter({
           {/* The label and its mark as one run of text, so the icon reads as part of the
               word rather than as a control at the other end of the row.
               
-              It is here because this row leaves the product and the other two do not:
+              It is here because this row leaves the product and the others do not:
               without it the row is indistinguishable from navigation, and it opens a new
               tab — a reader who did not expect that has to work out where their console
               went. `aria-hidden` because the anchor's own name already carries it. */}
@@ -164,6 +311,8 @@ export function SidebarFooter({
           {label("Collapse")}
         </button>
       </Tooltip>
+
+      <VersionRow collapsed={collapsed} />
     </div>
   );
 }
