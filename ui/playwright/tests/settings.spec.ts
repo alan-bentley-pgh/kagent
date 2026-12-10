@@ -93,7 +93,7 @@ test("settings: a local build shows the commit and no release notes", async ({ p
   await expect(page).toHaveURL(/\/settings\?tab=about$/);
 
   await expect(page.getByTestId("about-build")).toHaveText("Version Information");
-  await expect(page.getByTestId("about-version-value")).toHaveText("Local");
+  await expect(page.getByTestId("about-version-value")).toHaveText("-");
   await expect(page.getByRole("button", { name: "Copy version" })).toHaveCount(0);
   await expect(page.getByTestId("about-commit-value")).toHaveText(COMMIT);
   await expect(page.getByTestId("about-commit-value").locator("a")).toHaveCount(0);
@@ -101,7 +101,7 @@ test("settings: a local build shows the commit and no release notes", async ({ p
   await expect(page.getByTestId("about-release-notes-link")).toHaveCount(0);
 });
 
-test("settings: a placeholder version reads Local and keeps its commit, unlinked", async ({
+test("settings: a placeholder version shows a dash and keeps its commit, unlinked", async ({
   page,
   context,
   browserName,
@@ -113,7 +113,7 @@ test("settings: a placeholder version reads Local and keeps its commit, unlinked
   await loadPage(page, "/settings?tab=about", { title: "Settings" });
 
   await expect(page.getByTestId("about-build")).toHaveText("Version Information");
-  await expect(page.getByTestId("about-version-value")).toHaveText("Local");
+  await expect(page.getByTestId("about-version-value")).toHaveText("-");
   await expect(page.getByRole("button", { name: "Copy version" })).toHaveCount(0);
   await expect(page.getByTestId("about-commit-value")).toHaveText(COMMIT);
   await expect(page.getByTestId("about-commit-value").locator("a")).toHaveCount(0);
@@ -129,7 +129,7 @@ test("settings: a placeholder version with no commit still shows the Version row
   await serveConfig(page, { VERSION: "0.0.0" });
   await loadPage(page, "/settings?tab=about", { title: "Settings" });
 
-  await expect(page.getByTestId("about-version-value")).toHaveText("Local");
+  await expect(page.getByTestId("about-version-value")).toHaveText("-");
   await expect(page.getByTestId("about-commit")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Copy version" })).toHaveCount(0);
   await expect(page.getByTestId("about-release-notes-link")).toHaveCount(0);

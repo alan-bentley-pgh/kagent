@@ -117,7 +117,7 @@ export function AboutTab() {
       >
         <Row label="Version" testId="about-version">
           <span data-testid="about-version-value" css={value}>
-            {version.release ? version.tag : "Local"}
+            {version.release ? version.tag : "-"}
           </span>
           {version.release ? <CopyButton value={version.tag} name="version" /> : null}
         </Row>
