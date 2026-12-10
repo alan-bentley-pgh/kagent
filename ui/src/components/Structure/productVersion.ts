@@ -12,10 +12,10 @@ export interface ProductVersion {
   release: boolean;
   /** The release version, without a `v`; empty on a local build. */
   tag: string;
-  /** The version as given, without a `v`; empty when unset, `dev` or `unknown`. */
-  raw: string;
   /** The full commit hash; empty when unknown. */
   commit: string;
+  /** The commit on GitHub; empty unless a release names its commit. */
+  commitUrl: string;
   /** The GitHub release page for `tag`; empty on a local build. */
   releaseNotesUrl: string;
   /** The line logged to the console when the UI loads. */
@@ -59,8 +59,9 @@ export function productVersion(version: string, commit: string): ProductVersion 
       localBuild: false,
       release: !looksLocal,
       tag: release,
-      raw: release,
       commit: commitHash,
+      commitUrl:
+        looksLocal || !commitHash ? "" : `https://github.com/${REPOSITORY}/commit/${commitHash}`,
       releaseNotesUrl: looksLocal
         ? ""
         : `https://github.com/${REPOSITORY}/releases/tag/v${release}`,
@@ -76,8 +77,8 @@ export function productVersion(version: string, commit: string): ProductVersion 
       localBuild: true,
       release: false,
       tag: "",
-      raw: release,
       commit: hash,
+      commitUrl: "",
       releaseNotesUrl: "",
       logLine: withCommit(`Version ${short} (local build)`),
     };

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "@emotion/react";
+import { Button } from "antd";
 import { Check, Copy, ExternalLink, X } from "lucide-react";
 import { copyText } from "@/components/common/copyText";
 import { productVersion } from "@/components/Structure/productVersion";
@@ -95,8 +96,6 @@ export function AboutTab() {
     );
   }
 
-  // A local build shows its version as given; with none, the caption already says so.
-  const shownVersion = version.localBuild ? version.raw : version.tag;
   const value = { flex: 1, minWidth: 0, overflowWrap: "anywhere" as const, userSelect: "text" as const };
 
   return (
@@ -105,65 +104,70 @@ export function AboutTab() {
         data-testid="about-build"
         css={{ margin: `0 0 ${theme.space(2)}`, fontSize: 12, color: theme.color.textMuted }}
       >
-        {version.release ? "Release build" : "Local build"}
+        Version Information
       </p>
-    <div
-      data-testid="about"
-      css={{
-        paddingInline: theme.space(4),
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.md,
-        background: theme.color.surfaceCard,
-      }}
-    >
-      {shownVersion ? (
+      <div
+        data-testid="about"
+        css={{
+          paddingInline: theme.space(4),
+          border: `1px solid ${theme.color.border}`,
+          borderRadius: theme.radius.md,
+          background: theme.color.surfaceCard,
+        }}
+      >
         <Row label="Version" testId="about-version">
           <span data-testid="about-version-value" css={value}>
-            {shownVersion}
+            {version.release ? version.tag : "Local"}
           </span>
-          {version.release || version.localBuild ? <CopyButton value={shownVersion} name="version" /> : null}
+          {version.release ? <CopyButton value={version.tag} name="version" /> : null}
         </Row>
-      ) : null}
-      {version.commit ? (
-        <Row label="Commit" testId="about-commit">
-          <span
-            data-testid="about-commit-value"
-            css={{ ...value, fontFamily: theme.font.mono, fontSize: 13 }}
-          >
-            {version.commit}
-          </span>
-          <CopyButton value={version.commit} name="commit" />
-        </Row>
-      ) : null}
-      {version.releaseNotesUrl ? (
-        <Row label="Release notes" testId="about-release-notes">
-          <span css={value}>
-            <a
-              href={version.releaseNotesUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="about-release-notes-link"
-              aria-label={`Release notes for v${version.tag} (opens in a new tab)`}
-              css={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                color: theme.color.primaryText,
-                textDecoration: "underline",
-                textUnderlineOffset: 2,
-                borderRadius: 4,
-                "&:hover": { color: theme.color.primaryText, textDecorationThickness: 2 },
-                "&:active": { color: theme.color.text, textDecorationThickness: 2 },
-                "&:focus-visible": { outline: `2px solid ${theme.color.navFocus}`, outlineOffset: 2 },
-              }}
+        {version.commit ? (
+          <Row label="Commit" testId="about-commit">
+            <span
+              data-testid="about-commit-value"
+              css={{ ...value, fontFamily: theme.font.mono, fontSize: 13 }}
             >
-              v{version.tag}
-              <ExternalLink size={12} aria-hidden />
-            </a>
-          </span>
-        </Row>
+              {/* A local build's commit is often not upstream, so only a release links it. */}
+              {version.commitUrl ? (
+                <a
+                  href={version.commitUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="about-commit-link"
+                  css={{
+                    color: theme.color.primaryText,
+                    textDecoration: "underline",
+                    textUnderlineOffset: 2,
+                    borderRadius: 4,
+                    "&:hover": { color: theme.color.primaryText, textDecorationThickness: 2 },
+                    "&:active": { color: theme.color.text, textDecorationThickness: 2 },
+                    "&:focus-visible": { outline: `2px solid ${theme.color.navFocus}`, outlineOffset: 2 },
+                  }}
+                >
+                  {version.commit}
+                </a>
+              ) : (
+                version.commit
+              )}
+            </span>
+            <CopyButton value={version.commit} name="commit" />
+          </Row>
+        ) : null}
+      </div>
+      {version.releaseNotesUrl ? (
+        <Button
+          href={version.releaseNotesUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="about-release-notes-link"
+          aria-label="View release notes (opens in a new tab)"
+          icon={<ExternalLink size={14} aria-hidden />}
+          iconPlacement="end"
+          css={{ marginTop: 12 }}
+        >
+          View release notes
+        </Button>
       ) : null}
-    </div>
     </div>
   );
 }
